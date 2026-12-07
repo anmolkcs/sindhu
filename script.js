@@ -52,7 +52,51 @@ const visualFamilies = {
   pattachitra:'painted', phad:'painted', mithila:'painted', sohrai:'mural', warli:'rock',
   kalamkari:'textile', kalighat:'paper', company:'paper', bengal:'paper', gond:'painted', modern:'modern'
 };
-let current=traditions.findIndex(t => t.title === 'Mughal');
+const initialTheme=decodeURIComponent(location.hash.slice(1));
+let current=traditions.findIndex(t => t.theme === initialTheme);
+if(current < 0) current=traditions.findIndex(t => t.title === 'Mughal');
 const $=id=>document.getElementById(id);
-function render(){const t=traditions[current]; document.body.dataset.theme=t.theme; document.body.dataset.family=visualFamilies[t.theme]; $('experience-name').textContent=t.title; $('experience-period').textContent=t.period; $('experience-place').textContent=t.region; document.title=t.title+' — Sindhu'; ['title','subtitle','era','period','region','intro','context','technique','motifs'].forEach(k=>$(k).textContent=t[k]); $('number').textContent=String(current+1).padStart(2,'0')+' / '+traditions.length; $('fig').textContent=String(current+1).padStart(2,'0'); $('art-label').textContent=t.title.toUpperCase(); $('art').src=t.image; $('art').alt='Contemporary illustration inspired by '+t.title; $('palette-text').textContent=t.palette; $('study-title').textContent=studies[t.title][0]; $('study-copy').textContent=studies[t.title][1]; $('study-note').textContent=studies[t.title][2]; $('swatches').innerHTML=t.colors.map(c=>`<span style="background:${c}" title="${c}"></span>`).join(''); $('sources-list').innerHTML=`<a href="${t.source}" target="_blank" rel="noopener noreferrer">READ THE SOURCE: ${t.sourceName} ↗</a><a href="https://whc.unesco.org/document/154601" target="_blank" rel="noopener noreferrer">BHIMBETKA DATING NOTE ↗</a>`; const query=$('search').value.trim().toLowerCase(); $('nav').innerHTML=traditions.map((x,i)=>({x,i})).filter(({x})=>[x.title,x.region,x.era,x.period].some(value=>value.toLowerCase().includes(query))).map(({x,i})=>`<button class="nav-item ${i===current?'active':''}" data-index="${i}" ${i===current?'aria-current="true"':''}><span class="nav-number">${String(i+1).padStart(2,'0')}</span><span>${x.title}<small>${x.era.split(' / ')[0]}</small></span><span class="nav-arrow">↗</span></button>`).join(''); document.documentElement.style.setProperty('--ink',t.colors[0]); document.documentElement.style.setProperty('--accent',t.colors[1]); }
-$('count').textContent=String(traditions.length).padStart(2,'0'); $('search').addEventListener('input',render); $('nav').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return; current=Number(button.dataset.index);render(); if(innerWidth<800) document.querySelector('.hero').scrollIntoView({behavior:'smooth'});}); $('next').addEventListener('click',()=>{current=(current+1)%traditions.length;render();document.querySelector('.nav-item.active')?.scrollIntoView({block:'nearest'});}); render();
+function render(){const t=traditions[current]; document.body.dataset.theme=t.theme; document.body.dataset.family=visualFamilies[t.theme]; $('experience-name').textContent=t.title; $('experience-period').textContent=t.period; $('experience-place').textContent=t.region; document.title=t.title+' — Sindhu'; ['title','subtitle','era','period','region','intro','context','technique','motifs'].forEach(k=>$(k).textContent=t[k]); $('number').textContent=String(current+1).padStart(2,'0')+' / '+traditions.length; $('fig').textContent=String(current+1).padStart(2,'0'); $('art-label').textContent=t.title.toUpperCase(); $('art').src=t.image; $('art').alt='Contemporary illustration inspired by '+t.title; $('palette-text').textContent=t.palette; $('study-title').textContent=studies[t.title][0]; $('study-copy').textContent=studies[t.title][1]; $('study-note').textContent=studies[t.title][2]; $('swatches').innerHTML=t.colors.map(c=>`<span style="background:${c}" title="${c}"></span>`).join(''); $('sources-list').innerHTML=`<a href="${t.source}" target="_blank" rel="noopener noreferrer">READ THE SOURCE: ${t.sourceName} ↗</a><a href="https://whc.unesco.org/document/154601" target="_blank" rel="noopener noreferrer">BHIMBETKA DATING NOTE ↗</a>`; const query=$('search').value.trim().toLowerCase(); $('nav').innerHTML=traditions.map((x,i)=>({x,i})).filter(({x})=>[x.title,x.region,x.era,x.period].some(value=>value.toLowerCase().includes(query))).map(({x,i})=>`<button class="nav-item ${i===current?'active':''}" data-index="${i}" ${i===current?'aria-current="true"':''}><span class="nav-number">${String(i+1).padStart(2,'0')}</span><span>${x.title}<small>${x.era.split(' / ')[0]}</small></span><span class="nav-arrow">↗</span></button>`).join(''); $('no-results').hidden=Boolean($('nav').innerHTML); document.documentElement.style.setProperty('--ink',t.colors[0]); document.documentElement.style.setProperty('--accent',t.colors[1]); }
+$('count').textContent=String(traditions.length).padStart(2,'0');
+$('menu-count').textContent=String(traditions.length).padStart(2,'0');
+const drawer=$('collection-drawer'), backdrop=$('drawer-backdrop'), openButton=$('open-drawer');
+function openDrawer(){
+  drawer.hidden=false; backdrop.hidden=false; openButton.setAttribute('aria-expanded','true');
+  document.body.classList.add('drawer-open'); $('search').focus();
+}
+function closeDrawer(restoreFocus=true){
+  drawer.hidden=true; backdrop.hidden=true; openButton.setAttribute('aria-expanded','false');
+  document.body.classList.remove('drawer-open'); if(restoreFocus) openButton.focus();
+}
+function selectTradition(index){
+  current=(index+traditions.length)%traditions.length; render();
+  history.pushState({theme:traditions[current].theme},'', '#'+encodeURIComponent(traditions[current].theme));
+}
+openButton.addEventListener('click',openDrawer);
+$('close-drawer').addEventListener('click',()=>closeDrawer());
+backdrop.addEventListener('click',()=>closeDrawer());
+drawer.querySelector('.brand').addEventListener('click',()=>closeDrawer());
+document.addEventListener('keydown',event=>{
+  if(drawer.hidden) return;
+  if(event.key==='Escape'){event.preventDefault();closeDrawer();return;}
+  if(event.key==='Tab'){
+    const focusable=[...drawer.querySelectorAll('button:not([disabled]), a[href], input:not([disabled])')].filter(el=>el.getClientRects().length);
+    if(!focusable.length)return;
+    if(event.shiftKey && document.activeElement===focusable[0]){event.preventDefault();focusable[focusable.length-1].focus();}
+    else if(!event.shiftKey && document.activeElement===focusable[focusable.length-1]){event.preventDefault();focusable[0].focus();}
+  }
+});
+$('search').addEventListener('input',render);
+$('nav').addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button)return;
+  selectTradition(Number(button.dataset.index)); closeDrawer();
+  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+});
+$('next').addEventListener('click',()=>selectTradition(current+1));
+$('previous').addEventListener('click',()=>selectTradition(current-1));
+window.addEventListener('popstate',()=>{
+  const theme=decodeURIComponent(location.hash.slice(1));
+  const index=traditions.findIndex(t=>t.theme===theme);
+  if(index>=0){current=index;render();}
+});
+render();
